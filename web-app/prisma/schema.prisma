@@ -1,0 +1,189 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+
+model User {
+  id            String    @id @default(cuid())
+  walletAddress String    @unique
+  createdAt     DateTime  @default(now())
+  lastLoginAt   DateTime? @updatedAt
+
+   // User profile information
+  username     String?   @unique
+  avatar       String?   // IPFS hash or URL
+  bio          String?
+  NFTid      String?
+
+  handle       Handle?
+  wallets      Wallet[]
+  paymentSessions PaymentSession[]
+  paymentLinks    PaymentLink[]
+  workflows       Workflow[]
+  scheduledPayments ScheduledPayment[]
+  activities    Activity[]
+
+  @@index([walletAddress])
+}
+
+model Handle {
+  id        String   @id @default(cuid())
+  name      String   @unique // The @username
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Wallet {
+  id        String   @id @default(cuid())
+  address   String   @unique
+  type      String   // "eoa", "smart_wallet", "safe"
+  label     String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+  
+  @@index([userId])
+}
+
+model PaymentSession {
+  id             String   @id @default(cuid())
+  paymentId      String   @unique // External ID from x402 or unwallet
+  status         String   // "pending", "completed", "expired", "failed"
+  amount         String?
+  tokenAddress   String?
+  chainId        Int?
+  
+  // Relations
+  userId         String?
+  user           User?    @relation(fields: [userId], references: [id])
+  
+  metadata       Json?    // Store agent response or other context
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  completedAt    DateTime?
+
+  @@index([userId])
+  @@index([paymentId])
+}
+
+model PaymentLink {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String?
+  description String?
+  amount      String?  // Optional fixed amount
+  token       String   @default("USDC")
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  
+  @@index([userId])
+}
+
+model Workflow {
+  id          String   @id @default(cuid())
+  name        String
+  triggerType String   @default("manual")
+  active      Boolean  @default(true)
+
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+
+  steps       WorkflowStep[]
+  executions  WorkflowExecution[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model WorkflowStep {
+  id          String   @id @default(cuid())
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id])
+
+  type        String
+  params      Json
+  order       Int
+
+  currentInExecutions WorkflowExecution[] @relation("WorkflowExecutionCurrentStep")
+
+  createdAt   DateTime @default(now())
+
+  @@index([workflowId])
+  @@index([workflowId, order])
+}
+
+model WorkflowExecution {
+  id            String   @id @default(cuid())
+  workflowId    String
+  workflow      Workflow @relation(fields: [workflowId], references: [id])
+
+  status        String
+  currentStepId String?
+  currentStep   WorkflowStep? @relation("WorkflowExecutionCurrentStep", fields: [currentStepId], references: [id])
+  logs          Json
+
+  createdAt     DateTime @default(now())
+  completedAt   DateTime?
+
+  @@index([workflowId])
+  @@index([status])
+}
+
+model ScheduledPayment {
+  id          String   @id @default(cuid())
+  label       String
+  recipient   String
+  amount      String
+  token       String   @default("USDC")
+  frequency   String   // "daily", "weekly", "monthly"
+  nextRunAt   DateTime
+  
+  status      String   @default("active") // "active", "paused", "cancelled"
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([userId])
+}
+
+model Activity {
+  id          String   @id @default(cuid())
+  type        String
+  status      String?
+  amount      String?
+  tokenAddress String?
+  chainId     Int?
+  referenceId String?
+  metadata    Json?
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([type])
+  @@index([referenceId])
+}
