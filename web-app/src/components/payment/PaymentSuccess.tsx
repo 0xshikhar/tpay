@@ -1,8 +1,7 @@
-'use client';
-
 import { CheckCircle, X } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { etherlinkTestnet } from '@/lib/customChain';
 
 interface PaymentSuccessProps {
     isOpen: boolean;
@@ -61,12 +60,12 @@ export function PaymentSuccess({
                         </div>
                         <div className="flex justify-between text-gray-500">
                             <span>Network</span>
-                            <span className="font-medium text-gray-900">Cronos testnet</span>
+                            <span className="font-medium text-gray-900">Etherlink Shadownet</span>
                         </div>
                         {txHash && (
                             <div className="pt-2 border-t border-gray-200 mt-2">
                                 <a
-                                    href={`https://explorer.testnet.cronos.org/testnet/tx/${txHash}`}
+                                    href={`${etherlinkTestnet.blockExplorers.default.url}/tx/${txHash}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="text-blue-600 hover:underline block text-center"
