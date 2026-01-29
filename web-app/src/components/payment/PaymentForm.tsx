@@ -16,10 +16,11 @@ import {
     ForkKnife,
     Gift
 } from '@phosphor-icons/react';
-import { CRONOS_TESTNET_CHAIN_ID, USDC_ADDRESS } from '@/lib/config';
+import { ETHERLINK_CHAIN_ID, USDC_ADDRESS } from '@/lib/config';
 import { PaymentSuccess } from './PaymentSuccess';
 import { usePrivy } from '@privy-io/react-auth';
-// Simple ERC20 Transfer ABI
+import { etherlinkTestnet } from '@/lib/customChain';
+
 const ERC20_ABI = [
     {
         name: 'transfer',
@@ -33,9 +34,8 @@ const ERC20_ABI = [
     }
 ];
 
-// Presets
 const DEFAULT_PAYMENT_AMOUNTS = [
-    { label: 'Coffee', value: '1' }, // 1 USDC/TCRO
+    { label: 'Coffee', value: '1' },
     { label: 'Lunch', value: '5' },
     { label: 'Dinner', value: '10' },
     { label: 'Premium', value: '25' },
@@ -56,6 +56,7 @@ interface PaymentFormProps {
     recipientName?: string;
     defaultAmount?: string;
     showRecipientInput?: boolean;
+    onTxSuccess?: (hash: string) => void;
 }
 
 export function PaymentForm({
@@ -63,6 +64,7 @@ export function PaymentForm({
     recipientName,
     defaultAmount,
     showRecipientInput = true,
+    onTxSuccess,
 }: PaymentFormProps) {
     const { address, chain } = useAccount();
     const { switchChain } = useSwitchChain();
@@ -74,7 +76,7 @@ export function PaymentForm({
     const [txStatus, setTxStatus] = useState<string>(TX_STATUS.IDLE);
     const [mounted, setMounted] = useState(false);
     const [showSuccessModal, setShowSuccessModal] = useState(false);
-    const [useUSDC, setUseUSDC] = useState(true); // Default to USDC on Cronos
+    const [useUSDC, setUseUSDC] = useState(true);
     const { user } = usePrivy();
     const walletAddress = user?.wallet?.address ?? address ?? null;
 
@@ -120,11 +122,11 @@ export function PaymentForm({
                             status: 'completed',
                             amount: paymentAmount,
                             tokenAddress: useUSDC ? USDC_ADDRESS : null,
-                            chainId: chain?.id ?? CRONOS_TESTNET_CHAIN_ID,
+                            chainId: chain?.id ?? ETHERLINK_CHAIN_ID,
                             recipient,
                             referenceId: hash,
                             metadata: {
-                                tokenSymbol: useUSDC ? 'USDC' : 'TCRO',
+                                tokenSymbol: useUSDC ? 'USDC' : 'XTZ',
                             },
                         }),
                     }).catch((err) => {
@@ -137,13 +139,17 @@ export function PaymentForm({
                 }
             }
 
+            if (onTxSuccess) {
+                onTxSuccess(hash);
+            }
+
             setTimeout(() => {
                 setCustomAmount('');
                 setMessage('');
                 setTxStatus(TX_STATUS.IDLE);
             }, 5000);
         }
-    }, [amount, chain?.id, customAmount, isConfirmed, hash, recipient, useUSDC, walletAddress]);
+    }, [amount, chain?.id, customAmount, isConfirmed, hash, recipient, useUSDC, walletAddress, onTxSuccess]);
 
     useEffect(() => {
         if (sendError) {
@@ -172,19 +178,16 @@ export function PaymentForm({
             return;
         }
 
-        // Check if on correct network
-        if (chain?.id !== CRONOS_TESTNET_CHAIN_ID) {
+        if (chain?.id !== ETHERLINK_CHAIN_ID) {
             try {
-                switchChain({ chainId: CRONOS_TESTNET_CHAIN_ID });
-                toast.info(`Switching to Cronos Testnet...`);
-                // Let the user switch manually if auto fails or just wait
+                switchChain({ chainId: ETHERLINK_CHAIN_ID });
+                toast.info(`Switching to Etherlink Shadownet...`);
             } catch {
-                toast.error(`Please switch to Cronos Testnet to send payments`);
+                toast.error(`Please switch to Etherlink Shadownet to send payments`);
                 return;
             }
         }
 
-        // Tiny delay to ensure chain switch if it happened instantly
         setTimeout(() => handleSend(), 500);
     };
 
@@ -195,8 +198,7 @@ export function PaymentForm({
 
         try {
             if (useUSDC) {
-                // Send USDC
-                const amountWei = parseUnits(paymentAmount, 6); // USDC 6 decimals usually, check contract
+                const amountWei = parseUnits(paymentAmount, 6);
                 const data = encodeFunctionData({
                     abi: ERC20_ABI,
                     functionName: 'transfer',
@@ -209,7 +211,6 @@ export function PaymentForm({
                 });
 
             } else {
-                // Send Native Token
                 sendTransaction({
                     to: recipient as `0x${string}`,
                     value: parseEther(paymentAmount),
@@ -225,14 +226,11 @@ export function PaymentForm({
 
     const isLoading = isSending || isConfirming;
     const isSuccess = txStatus === TX_STATUS.CONFIRMED;
-
-    // Render utils
     const cn = (...classes: string[]) => classes.filter(Boolean).join(' ');
 
     return (
         <div className="w-full max-w-md mx-auto">
             <form onSubmit={handleSubmit} className="space-y-6">
-                {/* Header */}
                 <div className="text-center space-y-2">
                     <h2 className="text-2xl font-bold bg-gradient-to-r from-orange-600 to-orange-500 bg-clip-text text-transparent">
                         Send Payment
@@ -244,7 +242,6 @@ export function PaymentForm({
                     )}
                 </div>
 
-                {/* Recipient Input */}
                 {showRecipientInput && (
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-muted-foreground">
@@ -261,7 +258,6 @@ export function PaymentForm({
                     </div>
                 )}
 
-                {/* Asset Selection Toggles */}
                 <div className="flex gap-4 justify-center">
                     <button
                         type='button'
@@ -275,17 +271,15 @@ export function PaymentForm({
                         onClick={() => setUseUSDC(false)}
                         className={cn('px-4 py-2 rounded-full border text-sm font-medium transition-colors', !useUSDC ? 'bg-orange-600 text-white border-orange-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50')}
                     >
-                        TCRO (Native)
+                        XTZ (Native)
                     </button>
                 </div>
 
-                {/* Amount Selection */}
                 <div className="space-y-2">
                     <label className="text-sm font-medium text-muted-foreground">
-                        Amount ({useUSDC ? 'USDC' : 'TCRO'})
+                        Amount ({useUSDC ? 'USDC' : 'XTZ'})
                     </label>
 
-                    {/* Preset Amounts */}
                     <div className="grid grid-cols-3 gap-2">
                         {DEFAULT_PAYMENT_AMOUNTS.slice(0, 6).map((preset) => (
                             <button
@@ -316,7 +310,6 @@ export function PaymentForm({
                         ))}
                     </div>
 
-                    {/* Custom Amount */}
                     <input
                         type="number"
                         placeholder="Custom amount"
@@ -328,7 +321,6 @@ export function PaymentForm({
                     />
                 </div>
 
-                {/* Optional Message */}
                 <div className="space-y-2">
                     <label className="text-sm font-medium text-muted-foreground">
                         Message (Optional)
@@ -342,7 +334,6 @@ export function PaymentForm({
                     />
                 </div>
 
-                {/* Transaction Status */}
                 {txStatus !== TX_STATUS.IDLE && (
                     <div className={cn(
                         "p-4 rounded-lg flex items-start gap-3",
@@ -364,7 +355,7 @@ export function PaymentForm({
                             </div>
                             {hash && (
                                 <a
-                                    href={`https://explorer.testnet.cronos.org/testnet/tx/${hash}`}
+                                    href={`${etherlinkTestnet.blockExplorers.default.url}/tx/${hash}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="text-sm underline hover:no-underline mt-1 block"
@@ -376,7 +367,6 @@ export function PaymentForm({
                     </div>
                 )}
 
-                {/* Submit Button */}
                 <button
                     type="submit"
                     disabled={!mounted || isLoading || !address || isSuccess}
@@ -408,7 +398,6 @@ export function PaymentForm({
                 </button>
             </form>
 
-            {/* Payment Success Modal */}
             <PaymentSuccess
                 isOpen={showSuccessModal}
                 onClose={() => setShowSuccessModal(false)}
