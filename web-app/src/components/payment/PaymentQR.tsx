@@ -14,8 +14,6 @@ interface PaymentQRProps {
 export function PaymentQR({ address, recipientName = 'User', amount }: PaymentQRProps) {
     const [copied, setCopied] = useState(false);
 
-    // Standard EVM payment link format? For now just address. 
-    // Ideally: ethereum:0x..?value=... but plain address is safer for general compatibility
     const paymentUrl = address;
 
     const handleCopy = async () => {
@@ -53,27 +51,22 @@ export function PaymentQR({ address, recipientName = 'User', amount }: PaymentQR
         const url = URL.createObjectURL(svgBlob);
 
         img.onload = () => {
-            // Dark background with gradient
             const gradient = ctx.createLinearGradient(0, 0, size, size);
             gradient.addColorStop(0, '#0f172a'); // slate-900
             gradient.addColorStop(1, '#1e1b4b'); // indigo-950
             ctx.fillStyle = gradient;
             ctx.fillRect(0, 0, size, size);
 
-            // Add padding
             const padding = 40;
             const qrSize = size - (padding * 2);
 
-            // White background for QR code
             ctx.fillStyle = '#FFFFFF';
             ctx.fillRect(padding, padding, qrSize, qrSize);
 
-            // Draw QR code
             ctx.drawImage(img, padding, padding, qrSize, qrSize);
 
-            // Download
             const link = document.createElement('a');
-            link.download = `cpay-qr-${address.slice(0, 8)}.png`;
+            link.download = `tpay-qr-${address.slice(0, 8)}.png`;
             link.href = canvas.toDataURL('image/png', 1.0);
             link.click();
 
@@ -92,12 +85,11 @@ export function PaymentQR({ address, recipientName = 'User', amount }: PaymentQR
         if (navigator.share) {
             try {
                 await navigator.share({
-                    title: `Pay ${recipientName} on Cronos`,
-                    text: `Send payments to ${recipientName} on Cronos testnet`,
+                    title: `Pay ${recipientName} on Etherlink`,
+                    text: `Send payments to ${recipientName} on Etherlink Shadownet`,
                     url: paymentUrl,
                 });
             } catch (error) {
-                // User cancelled or error
                 if ((error as Error).name !== 'AbortError') {
                     handleCopy();
                 }
@@ -109,7 +101,6 @@ export function PaymentQR({ address, recipientName = 'User', amount }: PaymentQR
 
     return (
         <div className="w-full max-w-sm mx-auto space-y-4">
-            {/* QR Code Card */}
             <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-xl">
                 <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
@@ -129,7 +120,7 @@ export function PaymentQR({ address, recipientName = 'User', amount }: PaymentQR
                             value={paymentUrl}
                             size={200}
                             level="H"
-                            fgColor="#ea580c" // orange-600
+                            fgColor="#ea580c"
                             bgColor="#FFFFFF"
                             style={{ height: "auto", maxWidth: "100%", width: "100%" }}
                             viewBox="0 0 256 256"
@@ -138,7 +129,6 @@ export function PaymentQR({ address, recipientName = 'User', amount }: PaymentQR
                 </div>
             </div>
 
-            {/* Payment URL (Address) */}
             <div className="space-y-2">
                 <label className="text-sm font-medium text-muted-foreground">
                     Wallet Address
@@ -164,7 +154,6 @@ export function PaymentQR({ address, recipientName = 'User', amount }: PaymentQR
                 </div>
             </div>
 
-            {/* Action Buttons */}
             <div className="flex gap-2">
                 <button
                     onClick={handleShare}
@@ -182,9 +171,8 @@ export function PaymentQR({ address, recipientName = 'User', amount }: PaymentQR
                 </button>
             </div>
 
-            {/* Info Text */}
             <p className="text-xs text-center text-muted-foreground mt-4">
-                Scan to pay on Cronos testnet Testnet
+                Scan to pay on Etherlink Shadownet
             </p>
         </div>
     );
