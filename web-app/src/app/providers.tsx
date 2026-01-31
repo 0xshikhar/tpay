@@ -10,19 +10,17 @@ import {
 import 'dotenv/config';
 
 import {
-    mainnet,
     sepolia
 } from 'wagmi/chains';
-import { cronostestnetTestnet } from '@/lib/config';
+import { etherlinkTestnet } from '@/lib/customChain';
 import { createConfig, http } from 'wagmi';
 
 // Configure wagmi client with Privy connector
 const config = createConfig({
-    chains: [mainnet, sepolia, cronostestnetTestnet],
+    chains: [sepolia, etherlinkTestnet],
     transports: {
-        [mainnet.id]: http(),
         [sepolia.id]: http(),
-        [cronostestnetTestnet.id]: http(),
+        [etherlinkTestnet.id]: http(),
     },
 });
 
@@ -40,8 +38,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
             appId={PRIVY_APP_ID}
             config={{
                 loginMethods: ['wallet', 'email', 'google'],
-                defaultChain: cronostestnetTestnet,
-                supportedChains: [cronostestnetTestnet, mainnet, sepolia],
+                defaultChain: etherlinkTestnet,
+                supportedChains: [etherlinkTestnet, sepolia],
                 appearance: {
                     theme: 'light',
                     accentColor: '#3B82F6',
